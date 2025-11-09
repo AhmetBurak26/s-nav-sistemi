@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block body_class %}login-page{% endblock %}
+
+{% block content %}
+<div id="login-container"></div>
+<script src="{% static 'js/api.js' %}"></script>
+<script type="text/babel">
+// api.js yüklendikten sonra çalıştır
+(function() {
+    const { useState } = React;
+    const logoUrl = '{% static "images/kostu_yuvarlak_logo_turkce.png" %}';
+
+    function LoginForm() {
+        const [email, setEmail] = useState('');
+        const [password, setPassword] = useState('');
+        const [error, setError] = useState('');
+        const [loading, setLoading] = useState(false);
+
+        const handleSubmit = async (e) => {
+            e.preventDefault();
+            setError('');
+            setLoading(true);
+
+            try {
+                const data = await api.post('/auth/login/', { email, password });
+                api.setToken(data.token);
+                
+                // Role'e göre yönlendir
+                const role = data.user.role;
+                if (role === 'admin') {
+                    window.location.href = '/dashboard/?role=admin';
+                } else if (role === 'department_head') {
+                    window.location.href = '/dashboard/?role=department_head';
+                } else if (role === 'instructor') {
+                    window.location.href = '/dashboard/?role=instructor';
+                } else {
+                    window.location.href = '/dashboard/?role=student';
+                }
+            } catch (err) {
+                // Hata mesajını düzgün göster
+                const errorMsg = err.message || err.toString() || 'Giriş başarısız';
+                setError(errorMsg);
+                console.error('Login error:', err);
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        return React.createElement('div', { className: 'login-container' },
+            React.createElement('div', { className: 'login-box' },
+                React.createElement('div', { className: 'logo-container' },
+                    React.createElement('div', { className: 'login-logo-container' },
+                        React.createElement('img', { 
+                            src: logoUrl, 
+                            alt: 'KOSTÜ Logo',
+                            className: 'login-logo'
+                        })
+                    )
+                ),
+                React.createElement('h1', null, 'Üniversite Online Sınav Sistemi'),
+                React.createElement('form', { onSubmit: handleSubmit },
+                    error && React.createElement('div', { className: 'error-message' }, error),
+                    React.createElement('div', { className: 'form-group' },
+                        React.createElement('label', null, 'E-posta'),
+                        React.createElement('input', {
+                            type: 'email',
+                            value: email,
+                            onChange: (e) => setEmail(e.target.value),
+                            required: true,
+                            disabled: loading,
+                            placeholder: 'ornek@email.com'
+                        })
+                    ),
+                    React.createElement('div', { className: 'form-group' },
+                        React.createElement('label', null, 'Şifre'),
+                        React.createElement('input', {
+                            type: 'password',
+                            value: password,
+                            onChange: (e) => setPassword(e.target.value),
+                            required: true,
+                            disabled: loading
+                        })
+                    ),
+                    React.createElement('button', {
+                        type: 'submit',
+                        disabled: loading,
+                        className: 'btn btn-primary'
+                    }, loading ? 'Giriş yapılıyor...' : 'Giriş Yap')
+                )
+            )
+        );
+    }
+
+    // Sayfa yüklendikten sonra çalıştır
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function() {
+            if (typeof api !== 'undefined') {
+                const root = ReactDOM.createRoot(document.getElementById('login-container'));
+                root.render(React.createElement(LoginForm));
+            } else {
+                setTimeout(function() {
+                    const root = ReactDOM.createRoot(document.getElementById('login-container'));
+                    root.render(React.createElement(LoginForm));
+                }, 100);
+            }
+        });
+    } else {
+        if (typeof api !== 'undefined') {
+            const root = ReactDOM.createRoot(document.getElementById('login-container'));
+            root.render(React.createElement(LoginForm));
+        } else {
+            setTimeout(function() {
+                const root = ReactDOM.createRoot(document.getElementById('login-container'));
+                root.render(React.createElement(LoginForm));
+            }, 100);
+        }
+    }
+})();
+</script>
+{% endblock %}
